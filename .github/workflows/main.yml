@@ -1,4 +1,4 @@
-name: Auto Relaser
+name: Auto Releaser
 
 on:
     push:
