@@ -1,0 +1,26 @@
+[
+{
+  "directory": "C:/Projects/Languages/Cpp/Qor/Build",
+  "command": "C:/msys64/ucrt64/bin/g++.exe   -g -std=gnu++23 -o CMakeFiles/qor.dir/Source/core.cpp.obj -c C:/Projects/Languages/Cpp/Qor/Source/core.cpp",
+  "file": "C:/Projects/Languages/Cpp/Qor/Source/core.cpp",
+  "output": "CMakeFiles/qor.dir/Source/core.cpp.obj"
+},
+{
+  "directory": "C:/Projects/Languages/Cpp/Qor/Build",
+  "command": "C:/msys64/ucrt64/bin/g++.exe   -g -std=gnu++23 -o CMakeFiles/qor.dir/Source/Include/Instruction/opcode.cpp.obj -c C:/Projects/Languages/Cpp/Qor/Source/Include/Instruction/opcode.cpp",
+  "file": "C:/Projects/Languages/Cpp/Qor/Source/Include/Instruction/opcode.cpp",
+  "output": "CMakeFiles/qor.dir/Source/Include/Instruction/opcode.cpp.obj"
+},
+{
+  "directory": "C:/Projects/Languages/Cpp/Qor/Build",
+  "command": "C:/msys64/ucrt64/bin/g++.exe   -g -std=gnu++23 -o CMakeFiles/qor.dir/Source/Include/Interpreter/interpreter.cpp.obj -c C:/Projects/Languages/Cpp/Qor/Source/Include/Interpreter/interpreter.cpp",
+  "file": "C:/Projects/Languages/Cpp/Qor/Source/Include/Interpreter/interpreter.cpp",
+  "output": "CMakeFiles/qor.dir/Source/Include/Interpreter/interpreter.cpp.obj"
+},
+{
+  "directory": "C:/Projects/Languages/Cpp/Qor/Build",
+  "command": "C:/msys64/ucrt64/bin/g++.exe   -g -std=gnu++23 -o CMakeFiles/qor.dir/Source/Include/Parser/parser.cpp.obj -c C:/Projects/Languages/Cpp/Qor/Source/Include/Parser/parser.cpp",
+  "file": "C:/Projects/Languages/Cpp/Qor/Source/Include/Parser/parser.cpp",
+  "output": "CMakeFiles/qor.dir/Source/Include/Parser/parser.cpp.obj"
+}
+]

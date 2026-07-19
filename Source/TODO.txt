@@ -1,0 +1,22 @@
+1. JUMP, JE, JNE ve CALL için etiket adresleme.
+    - Talimatlar yanına normal etiketler yazılır. [JUMP EXIT]
+    - Parsing sırasında etikete gelinir eğer etiket halen yoksa öbekte tam sayı değişken ayrılır ve etiket yerine adres verilir. [JUMP 0xFFFFFF]
+    - Parsing bitince o adres kesinlikle güncel belirteç ile doldurulmuş olmalı. [0xFFFFFF = 9]
+    - Parsing sırasında sayaca gerek yok eğer tabloda etiketin sayısı varsa doğrudan ordan alınır. Yoksa bu işlemler yapılır.
+    - Çalışma anında o adresi gösteren talimatlar değişkenden belirteçi alır ve çalışma anında adres yerine belirteç doğrudan yazılır. [JUMP 0XFFFFFF -> JUMP 9]
+    - O etiketin belirteci tabloya eklenince etiket için tahsis edilen bellek serbest bırakılabilir.
+
+2. INCLUDE: Kütüphane dahil etme.
+    - Çok basittir talimat yanında dosyanın ismi bulunur.
+    - Dahil etme talimatına girince ana dosyanın okuması beklenir ve dahil edilcek dosya işlenir.
+    - İşlenen sonuçlar ana programın Bayt Koduna doğrudan yazılır.
+    - 2 veya daha fazla aynı dosyanın dahil edilmesini önlemek için tablo var.
+    - Dahil etme sırasında tabloya bakar eğer dosyanın ismi varsa pas geçer.
+    - 2 yöntem var ya dinamik include ya da program başlamadan include.
+    - Yapmak için öz yinelemeli fonksiyon kullanılabilir. Include kısmına gelince belirtilen dosya için Parsing yapılır.
+
+3. String Pool: Metin bellek havuzu.
+    - Doğrudan metni bytecode gömmek yerine havuza belleği ver ve indexini operand olarak ver.
+    - Tek operand türüyle doğrudan metin işle.
+    - Ya normal kodu yazarken (PUSH "merhaba") ama arkada işlenirken (PUSH_STR 3.0) gibi.
+    - Ya da talimatlar içinde kodun anlayabileceği durum bayrakları. & | << ile.

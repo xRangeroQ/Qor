@@ -1,0 +1,3 @@
+C:/Projects/Languages/Cpp/Qor/Build/CMakeFiles/qor.dir
+C:/Projects/Languages/Cpp/Qor/Build/CMakeFiles/edit_cache.dir
+C:/Projects/Languages/Cpp/Qor/Build/CMakeFiles/rebuild_cache.dir

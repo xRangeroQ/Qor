@@ -1,0 +1,5 @@
+$PUSH 1
+$PUSH 1
+SUM
+PRINT
+HALT
