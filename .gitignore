@@ -1,3 +1,4 @@
 Build/
 Release/
 Test/qor.exe
+.gitignore
