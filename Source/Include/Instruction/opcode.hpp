@@ -1,6 +1,7 @@
 // Include
 #pragma once
 #include <string>
+#include <cstring>
 
 // Op Code List
 #define OP_CODES \
@@ -46,13 +47,25 @@ enum OpCode
     #undef X
 };
 
+// Enum Flags List
+enum Flags
+{
+    EMPTY = 0,
+    IS_STRING = 1 << 0,
+    IS_ADDRESS = 1 << 1,
+    IS_RESOLVED = 1 << 3,
+    HAS_OPERAND = 1 << 4
+};
+
 // Struct Instruction
 struct Instruction
 {
     OpCode opcode = UNKNOWN;
     long double operand = 0;
+    int flags = EMPTY;
 };
 
 // Converter Methods
 OpCode StringToOpcode(const std::string_view &Content);
 std::string OpcodeToString(const OpCode &Content);
+bool IsAddressNeeded(const OpCode &Content);

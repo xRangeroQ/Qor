@@ -4,7 +4,21 @@ using namespace std;
 
 // Class Startup and Terminate
 Interpreter::Interpreter(const char FileName[])
-{ parser.Initialize(FileName, &byteCode); parser.ParseFile(); }
+{ parser.Initialize(FileName, &byteCode, &labelAddress); parser.ParseFile(); }
+
+// Show Raw Byte Code
+void Interpreter::ShowRawByteCode()
+{
+    cout << "--- [ RAW BYTE CODE ] ---" << '\n' << '[';
+    for (size_t index = 0; index < byteCode.size(); index++)
+    {
+        const Instruction &i = byteCode[index];
+
+        cout <<  i.opcode << ", " << i.operand;
+        if ((index + 1) != byteCode.size()) cout << ", ";
+    }
+    cout << ']' << endl << endl;;
+}
 
 // Show Byte Code
 void Interpreter::ShowByteCode()
@@ -14,9 +28,10 @@ void Interpreter::ShowByteCode()
 
     for (const Instruction &i : byteCode)
     {
-        cout << '[' << index << "] " << OpcodeToString(i.opcode) << "(" << i.opcode << ") | " << i.operand << endl;
+        cout << '[' << index << "] " << OpcodeToString(i.opcode) << "(" << i.opcode << ") | " << i.operand << '\n';
         index++;
     }
+    cout << endl;
 }
 
 // Execute
@@ -25,12 +40,14 @@ void Interpreter::Execute()
     bool isNeedSeperate = false;
     while (instructionPointer < byteCode.size())
     {
-        const Instruction &instruction = byteCode[instructionPointer];
+        Instruction &instruction = byteCode[instructionPointer];
         
         // [ DEBUG INFORMATION ] //
         if (instructionPointer == 0) cout << "---------------------------- [ RUNTIME PHASE ] ----------------------------" << '\n';
         if (isNeedSeperate) { cout << "---------------------------------------------------------------------------" << endl; isNeedSeperate = false; }
-        cout << "Current Instruction >> " << OpcodeToString(instruction.opcode) << " | " << instruction.operand << '\n';
+        cout << "Current Instruction >> " << OpcodeToString(instruction.opcode) << " | ";
+        if (instruction.flags & IS_ADDRESS) { uint64_t addr; memcpy(&addr, &instruction.operand, sizeof(addr)); cout << hex << (int*)addr << '\n'; }
+        else cout << instruction.operand << '\n';
         cout << "Instruction Pointer >> " << instructionPointer << '\n';
         cout << "Stack Size >> " << stack.size() << '\n';
         cout << "---------------------------------------------------------------------------" << endl;
@@ -147,6 +164,22 @@ void Interpreter::Execute()
             }
 
             case JUMP:
+            {
+                if (!(instruction.flags & IS_RESOLVED))
+                {
+                    uint64_t addr;
+                    memcpy(&addr, &instruction.operand, sizeof(addr));
+
+                    int* target = reinterpret_cast<int*>(addr);
+                    instruction.operand = *target;
+
+                    instruction.flags |= IS_RESOLVED;
+                }
+
+                instructionPointer = instruction.operand;
+                continue;
+            }
+
             case JE:
             case JNE:
             case CALL:
@@ -196,7 +229,7 @@ void Interpreter::Execute()
             { if (stack.empty()) throw runtime_error("Stack underflow!"); cout << "Qor Output >> " << stack.top() << endl; stack.pop(); isNeedSeperate = true; break; }
         }
         
-        instructionPointer += 1;
+        instructionPointer++;
         _sleep(1000);
     }
 }

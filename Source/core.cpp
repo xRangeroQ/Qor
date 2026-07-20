@@ -9,11 +9,17 @@ int main(int argc, char* argv[])
     if (argc < 2)
     { cerr << "Invalid arguments!" << endl; return -1; }
 
-    Interpreter interpreter(argv[1]);
-    interpreter.ShowByteCode();
-
-    cin.get();
-
-    interpreter.Execute();
+    try {
+        Interpreter interpreter(argv[1]);
+    
+        interpreter.ShowByteCode();
+        interpreter.ShowRawByteCode();
+    
+        interpreter.Execute();
+    } catch (exception &e)
+    {
+        cout << "Something went wrong! " << e.what() << endl;
+    }
+    
     return 0;
 }

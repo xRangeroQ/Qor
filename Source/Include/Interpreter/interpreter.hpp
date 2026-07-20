@@ -17,7 +17,9 @@ class Interpreter
 {
     private:
         std::vector<Instruction> byteCode;
+
         Parser parser;
+        std::unordered_map<std::string, uint64_t> labelAddress;
 
         const short memorySize = 32;
         std::vector<long double> memory = {std::vector<long double>(memorySize)};
@@ -29,6 +31,7 @@ class Interpreter
     public:
         Interpreter(const char FileName[]);
 
+        void ShowRawByteCode();
         void ShowByteCode();
         void Execute();
 };
