@@ -3,11 +3,11 @@
 using namespace std;
 
 // Class Startup and Terminate
-void Parser::Initialize(const char FileName[], std::vector<Instruction> *ByteCode, std::unordered_map<std::string, uint64_t> *LabelAddress)
-{ mainFile.open(FileName, ios::in); if (!mainFile.is_open()) throw runtime_error("The program crashed due to an unexpected error while opening the file."); byteCodePtr = ByteCode; labelAddressPtr = LabelAddress; }
+void Parser::Initialize(std::vector<Instruction> *ByteCode, std::unordered_map<std::string, uint64_t> *LabelAddress)
+{ byteCodePtr = ByteCode; labelAddressPtr = LabelAddress; }
 
 Parser::~Parser()
-{ if (mainFile.is_open()) mainFile.close(); }
+{  }
 
 // Clean Line
 string_view Parser::CleanLine(const string_view &Line, const string_view &Filter)
@@ -26,10 +26,10 @@ string_view Parser::CleanLine(const string_view &Line, const string_view &Filter
 }
 
 // Parse Double
-double Parser::ParseDouble(const string_view &Content)
+ldouble_t Parser::ParseDouble(const string_view &Content)
 {
-    double result = 0.0;
-    double fraction = 0.1;
+    ldouble_t result = 0.0;
+    ldouble_t fraction = 0.1;
     bool isFraction = false;
     bool isNegative = false;
 
@@ -56,9 +56,27 @@ double Parser::ParseDouble(const string_view &Content)
     return isNegative ? -result : result;
 }
 
-// Parse File
-void Parser::ParseFile()
+// Parse Address
+int* Parser::ParseAddress(const ldouble_t &Address)
 {
+    uint64_t addr = 0;
+    memcpy(&addr, &Address, sizeof(addr));
+
+    return reinterpret_cast<int*>(addr);
+}
+
+// Parse File
+void Parser::ParseFile(const char FileName[])
+{
+    fstream file;
+    file.open(FileName, ios::in);
+
+    if (!file.is_open())
+    {
+        cout << "The program crashed due to an unexpected error while opening the file." << endl;
+        exit(EXIT_FAILURE);
+    }
+
     string line;
 
     vector<Instruction> &byteCode = (*byteCodePtr);
@@ -70,18 +88,35 @@ void Parser::ParseFile()
     wordFilter[0] = ';';
     memcpy(wordFilter + 1, lineFilter, sizeof(lineFilter));
 
+    // Place static main entrance
+    if (byteCode.empty())
+    {
+        Instruction mainInstruction;
+
+        int* mainAddress = new int(0);
+        uint64_t mainAddressFormatted = reinterpret_cast<uint64_t>(mainAddress);
+
+        mainInstruction.opcode = JUMP;
+        mainInstruction.flags |= IS_ADDRESS;
+        memcpy(&mainInstruction.operand, &mainAddressFormatted, sizeof(mainAddressFormatted));
+
+        labelAddress["main"] = mainAddressFormatted;
+        byteCode.push_back(mainInstruction);
+    }
+
     cout << "--- [ PARSE PHASE ] ---" << endl;
-    while (getline(mainFile, line))
+    while (getline(file, line))
     {
         lineCounter++;
         bool hasOpcode = false;
-
+        
         string_view clippedLine = CleanLine(line, lineFilter);
         Instruction instruction;
         
         while (!clippedLine.empty())
         {
             string_view word;
+            bool isTerminator = false;
             size_t wordEnd = clippedLine.find_first_of(wordFilter);
             
             if (wordEnd == string_view::npos) {
@@ -89,10 +124,10 @@ void Parser::ParseFile()
                 clippedLine = "";
             } else {
                 word = clippedLine.substr(0, wordEnd);
-                if (clippedLine[wordEnd] == ';') wordEnd++;
+                if (clippedLine[wordEnd] == ';') { wordEnd++; isTerminator = true; }
                 clippedLine.remove_prefix(wordEnd);
             }
-
+            
             if (word.empty()) continue;
 
             if (word.back() == ':')
@@ -113,11 +148,8 @@ void Parser::ParseFile()
                 continue;
             }
             
-            if (word[0] == '$')
-            { instruction.flags |= HAS_OPERAND; word.remove_prefix(1); }
-            
-            if  (instruction.opcode == UNKNOWN)
-            { instruction.opcode = StringToOpcode(word); if (IsAddressNeeded(instruction.opcode)) instruction.flags |= IS_ADDRESS; }
+            if (instruction.opcode == UNKNOWN)
+                instruction.opcode = StringToOpcode(word); 
             
             else if (IsAddressNeeded(instruction.opcode))
             {
@@ -138,11 +170,28 @@ void Parser::ParseFile()
                 }
             }
 
+            else if (instruction.opcode == INCLUDE)
+            {
+                char* fileName = new char[word.size() + 1];
+                memcpy(fileName, word.data(), word.size());
+                fileName[word.size()] = '\0';
+
+                cout << "Qor Parser >> " << fileName << endl;
+                if (!any_of(parsedFiles.begin(), parsedFiles.end(), [&](char* Content) { return strcmp(fileName, Content) == 0; }))
+                    { ParseFile(fileName); parsedFiles.push_back(fileName); }
+                else
+                    delete[] fileName;
+            }
+
             else instruction.operand = ParseDouble(word);
             hasOpcode = true;
+
             
             clippedLine = CleanLine(clippedLine, lineFilter);
-            cout << "Qor Parser >> " << word << " | " << OpcodeToString(instruction.opcode) << " | Has Operand? " << (instruction.flags & HAS_OPERAND) << endl;
+            cout << "Qor Parser >> " << word << " | " << OpcodeToString(instruction.opcode) << endl;
+
+            if (isTerminator)
+            { byteCode.push_back(instruction); instruction.Clear(); hasOpcode = false; }
         }
         
         if (!hasOpcode) continue;
@@ -156,5 +205,7 @@ void Parser::ParseFile()
 
         byteCode.push_back(instruction);
     }
+
     cout << endl;
+    if (file.is_open()) file.close();
 }

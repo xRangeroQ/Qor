@@ -3,8 +3,8 @@
 using namespace std;
 
 // Class Startup and Terminate
-Interpreter::Interpreter(const char FileName[])
-{ parser.Initialize(FileName, &byteCode, &labelAddress); parser.ParseFile(); }
+Interpreter::Interpreter(const char FileName[], bool isDebugEnabled)
+{ debug.Initialize(std::cout.rdbuf(), "Qor", isDebugEnabled); parser.Initialize(&byteCode, &labelAddress); parser.ParseFile(FileName); }
 
 // Show Raw Byte Code
 void Interpreter::ShowRawByteCode()
@@ -14,7 +14,10 @@ void Interpreter::ShowRawByteCode()
     {
         const Instruction &i = byteCode[index];
 
-        cout <<  i.opcode << ", " << i.operand;
+        cout <<  i.opcode << ", ";
+        if ((i.flags & IS_ADDRESS) && !(i.flags & IS_RESOLVED)) cout << hex << *parser.ParseAddress(i.operand);
+        else cout << dec << i.operand;
+
         if ((index + 1) != byteCode.size()) cout << ", ";
     }
     cout << ']' << endl << endl;;
@@ -28,7 +31,9 @@ void Interpreter::ShowByteCode()
 
     for (const Instruction &i : byteCode)
     {
-        cout << '[' << index << "] " << OpcodeToString(i.opcode) << "(" << i.opcode << ") | " << i.operand << '\n';
+        cout << '[' << index << "] " << OpcodeToString(i.opcode) << "(" << i.opcode << ") | ";
+        if ((i.flags & IS_ADDRESS) && !(i.flags & IS_RESOLVED)) cout << hex << *parser.ParseAddress(i.operand) << '\n';
+        else cout << dec << i.operand << '\n';
         index++;
     }
     cout << endl;
@@ -46,8 +51,8 @@ void Interpreter::Execute()
         if (instructionPointer == 0) cout << "---------------------------- [ RUNTIME PHASE ] ----------------------------" << '\n';
         if (isNeedSeperate) { cout << "---------------------------------------------------------------------------" << endl; isNeedSeperate = false; }
         cout << "Current Instruction >> " << OpcodeToString(instruction.opcode) << " | ";
-        if (instruction.flags & IS_ADDRESS) { uint64_t addr; memcpy(&addr, &instruction.operand, sizeof(addr)); cout << hex << (int*)addr << '\n'; }
-        else cout << instruction.operand << '\n';
+        if ((instruction.flags & IS_ADDRESS) && !(instruction.flags & IS_RESOLVED)) cout << hex << *parser.ParseAddress(instruction.operand) << '\n';
+        else cout << dec << instruction.operand << '\n';
         cout << "Instruction Pointer >> " << instructionPointer << '\n';
         cout << "Stack Size >> " << stack.size() << '\n';
         cout << "---------------------------------------------------------------------------" << endl;
@@ -59,14 +64,12 @@ void Interpreter::Execute()
 
             case PUSH:  stack.push(instruction.operand); break;
             case POP:
-            { if (stack.empty()) throw runtime_error("Stack underflow!"); stack.pop(); break; }
+            { stack.pop(); break; }
 
             case SUM:
             { 
-                if (stack.size() < 2) throw runtime_error("Stack underflow");
-
-                double firstNumber = stack.top(); stack.pop();
-                double secondNumber = stack.top(); stack.pop();
+                ldouble_t firstNumber = stack.ctop();
+                ldouble_t secondNumber = stack.ctop();
 
                 stack.push(firstNumber + secondNumber);
                 break;
@@ -74,10 +77,8 @@ void Interpreter::Execute()
 
             case SUB:
             { 
-                if (stack.size() < 2) throw runtime_error("Stack underflow");
-
-                double firstNumber = stack.top(); stack.pop();
-                double secondNumber = stack.top(); stack.pop();
+                ldouble_t firstNumber = stack.ctop();
+                ldouble_t secondNumber = stack.ctop();
 
                 stack.push(firstNumber - secondNumber);
                 break;
@@ -85,10 +86,8 @@ void Interpreter::Execute()
 
             case MUL:
             { 
-                if (stack.size() < 2) throw runtime_error("Stack underflow");
-
-                double firstNumber = stack.top(); stack.pop();
-                double secondNumber = stack.top(); stack.pop();
+                ldouble_t firstNumber = stack.ctop();
+                ldouble_t secondNumber = stack.ctop();
 
                 stack.push(firstNumber * secondNumber);
                 break;
@@ -96,10 +95,8 @@ void Interpreter::Execute()
 
             case DIV:
             { 
-                if (stack.size() < 2) throw runtime_error("Stack underflow");
-
-                double firstNumber = stack.top(); stack.pop();
-                double secondNumber = stack.top(); stack.pop();
+                ldouble_t firstNumber = stack.ctop();
+                ldouble_t secondNumber = stack.ctop();
 
                 stack.push(firstNumber / secondNumber);
                 break;
@@ -107,24 +104,20 @@ void Interpreter::Execute()
             
             case MOD:
             { 
-                if (stack.size() < 2) throw runtime_error("Stack underflow");
-
-                double firstNumber = stack.top(); stack.pop();
-                double secondNumber = stack.top(); stack.pop();
+                ldouble_t firstNumber = stack.ctop();
+                ldouble_t secondNumber = stack.ctop();
 
                 stack.push(fmodl(firstNumber, secondNumber));
                 break;
             }
 
             case DUP:
-            { if (!stack.empty()) throw runtime_error("Stack underflow"); stack.push(stack.top()); break; }
+            { stack.push(stack.top()); break; }
 
             case SWAP:
             {
-                if (stack.size() < 2) throw runtime_error("Stack underflow");
-
-                double firstNumber = stack.top(); stack.pop();
-                double secondNumber = stack.top(); stack.pop();
+                ldouble_t firstNumber = stack.ctop();
+                ldouble_t secondNumber = stack.ctop();
 
                 stack.push(firstNumber);
                 stack.push(secondNumber);
@@ -133,9 +126,7 @@ void Interpreter::Execute()
             
             case NOT:
             {
-                if (stack.empty()) throw runtime_error("Stack underflow");
-                
-                double firstNumber = stack.top(); stack.pop();
+                ldouble_t firstNumber = stack.ctop();
                 stack.push(!firstNumber);
 
                 break;
@@ -143,10 +134,8 @@ void Interpreter::Execute()
             
             case OR:
             {
-                if (stack.size() < 2) throw runtime_error("Stack underflow");
-        
-                double firstNumber = stack.top(); stack.pop();
-                double secondNumber = stack.top(); stack.pop();
+                ldouble_t firstNumber = stack.ctop();
+                ldouble_t secondNumber = stack.ctop();
         
                 stack.push(firstNumber || secondNumber);
                 break;
@@ -154,45 +143,56 @@ void Interpreter::Execute()
 
             case AND:
             {
-                if (stack.size() < 2) throw runtime_error("Stack underflow");
-        
-                double firstNumber = stack.top(); stack.pop();
-                double secondNumber = stack.top(); stack.pop();
-        
+                ldouble_t firstNumber = stack.ctop();
+                ldouble_t secondNumber = stack.ctop();
+                
                 stack.push(firstNumber && secondNumber);
                 break;
             }
-
-            case JUMP:
+            
+            case CMP:
             {
-                if (!(instruction.flags & IS_RESOLVED))
-                {
-                    uint64_t addr;
-                    memcpy(&addr, &instruction.operand, sizeof(addr));
+                ldouble_t valueA = stack.ctop();
+                ldouble_t valueB = stack.ctop();
 
-                    int* target = reinterpret_cast<int*>(addr);
-                    instruction.operand = *target;
-
-                    instruction.flags |= IS_RESOLVED;
-                }
-
-                instructionPointer = instruction.operand;
-                continue;
+                stack.push(valueA == valueB);
+                break;
             }
 
             case JE:
             case JNE:
             case CALL:
+            case JUMP:
+            {
+                if (!(instruction.flags & IS_RESOLVED))
+                {
+                    instruction.operand = *parser.ParseAddress(instruction.operand);
+                    instruction.flags |= IS_RESOLVED;
+                }
+
+                if (instruction.opcode == JUMP || instruction.opcode == CALL) {
+                    if (instruction.opcode == CALL) stack.enter_frame(instructionPointer);
+                    instructionPointer = instruction.operand;
+                }
+                else
+                    if      (instruction.opcode == JE  && stack.ctop())  { instructionPointer = instruction.operand; continue; }
+                    else if (instruction.opcode == JNE && !stack.ctop()) { instructionPointer = instruction.operand; continue; }
+                    else     instructionPointer++;
+
+                continue;
+            }
+
             case RETURN:
+                instructionPointer = stack.leave_frame();
+                continue;
+
             case INCLUDE:
                 break;
 
             case STORE:
             {
-                if (stack.size() < 2) throw runtime_error("Stack underflow");
-
-                double address = stack.top(); stack.pop();
-                double value = stack.top(); stack.pop();
+                ldouble_t address = stack.ctop();
+                ldouble_t value = stack.ctop();
 
                 if (address >= memory.size())
                 {
@@ -208,9 +208,7 @@ void Interpreter::Execute()
 
             case LOAD:
             {
-                if (stack.empty()) throw runtime_error("Stack underflow");
-
-                double address = stack.top(); stack.pop();
+                ldouble_t address = stack.ctop();
                 if (isMemoryValid[address]) stack.push(memory[address]);
 
                 break;
@@ -226,10 +224,9 @@ void Interpreter::Execute()
             }
 
             case PRINT:
-            { if (stack.empty()) throw runtime_error("Stack underflow!"); cout << "Qor Output >> " << stack.top() << endl; stack.pop(); isNeedSeperate = true; break; }
+            { debug.SetTempEnabled(); cout << stack.ctop() << endl; isNeedSeperate = true; break; }
         }
         
         instructionPointer++;
-        _sleep(1000);
     }
 }

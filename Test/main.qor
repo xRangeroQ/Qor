@@ -1,0 +1,12 @@
+main:
+    call test
+    push 0
+    print
+    halt
+
+test:
+    push 2
+    push 2
+    sum
+    print
+    return
