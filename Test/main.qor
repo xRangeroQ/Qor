@@ -1,12 +1,5 @@
-main:
-    call test
-    push 0
-    print
-    halt
+include Test/math.qor
 
-test:
-    push 2
-    push 2
-    sum
-    print
-    return
+main:
+    call toplama
+    halt
