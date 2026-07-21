@@ -93,7 +93,7 @@ void Parser::ParseFile(const char FileName[])
     {
         Instruction mainInstruction;
 
-        int* mainAddress = new int(0);
+        int* mainAddress = new int(-1);
         uint64_t mainAddressFormatted = reinterpret_cast<uint64_t>(mainAddress);
 
         mainInstruction.opcode = JUMP;
@@ -162,7 +162,7 @@ void Parser::ParseFile(const char FileName[])
 
                 else
                 {
-                    int* labelLine = new int(0);
+                    int* labelLine = new int(-1);
                     uint64_t addr = reinterpret_cast<uint64_t>(labelLine);
 
                     memcpy(&instruction.operand, &addr, sizeof(addr));

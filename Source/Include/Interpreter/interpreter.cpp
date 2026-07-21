@@ -164,9 +164,13 @@ void Interpreter::Execute()
             case CALL:
             case JUMP:
             {
+                
                 if (!(instruction.flags & IS_RESOLVED))
                 {
-                    instruction.operand = *parser.ParseAddress(instruction.operand);
+                    const int* address = parser.ParseAddress(instruction.operand);
+                    if (*address == -1) throw logic_error("The number of lines for this label is invalid.");
+                    
+                    instruction.operand = *address;
                     instruction.flags |= IS_RESOLVED;
                 }
 
